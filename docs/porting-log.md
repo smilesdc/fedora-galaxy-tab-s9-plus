@@ -4048,7 +4048,34 @@ reporting the requested 2956800. The kernel's own CPU trips (passive at 90
 and 95 °C) have no cooling device, as in mainline's sm8550 tree, and every
 cooling device stayed at state 0. The GPU never reached its 85 °C passive
 trip (peak 74 °C), so its devfreq cooling was not exercised and it ran near
-its 680 MHz maximum throughout; a heavier GPU load is needed to test it. No
+its 680 MHz maximum throughout; the second run below loads it harder. No
 thermal, throttling, GPU hang or fault messages in the kernel log. Not
 measured: skin temperature; there is no skin limit like Android's thermal
 service.
+
+Second run, for the GPU (same day): `GPU=shader CPU_AFTER=600 LOAD=1200`.
+The GPU load is a fragment shader (400 iterations of sin/cos per pixel) at
+2800x1752 through GStreamer's `glshader` into a `fakesink`, unsynchronised;
+the CPU loops join after 10 minutes. On the charger at 100 % ("Not
+charging").
+
+| Load, minute         | CPU °C | GPU °C (peak) | mem °C | battery °C | GPU MHz | GPU cooling state |
+| -------------------- | ------ | ------------- | ------ | ---------- | ------- | ----------------- |
+| GPU only, 1          | 46.8   | 59.8 (64.3)   | 45.8   | 20.8       | 665     | 0                 |
+| GPU only, 10         | 58.2   | 71.8 (72.2)   | 56.7   | 22.1       | 680     | 0                 |
+| GPU and CPU, 1       | 92.9   | 83.9 (85.2)   | 76.2   | 22.5       | 628     | up to 2           |
+| GPU and CPU, 5       | 94.7   | 85.0 (85.6)   | 79.1   | 23.6       | 548     | up to 3           |
+| GPU and CPU, 10      | 94.4   | 86.8 (88.0)   | 80.2   | 24.8       | 553     | up to 3           |
+
+Alone, the GPU levels off at about 72 °C at its 680 MHz maximum, below
+its 85 °C passive trip. With the CPU loaded it passes the trip within
+about a minute, and step_wise moves `devfreq-3d00000.gpu` between states 2
+and 3 of 7: the GPU averages 550–600 MHz. That did not hold the zone at the
+trip: it crept from about 85 °C to 88 °C over the last five minutes,
+presumably from the CPU's heat at about 95 °C; where it would have levelled
+off is not known. The next trips are 90 °C (hot, no cooling device) and 110
+°C (critical). The CPU behaved as in the first run (94–95 °C, peak 96.4;
+the middle cluster at 1.5–1.8 GHz, the prime at 1.8–2.2 GHz). No thermal,
+throttling, GPU hang or fault messages in the kernel log. The first run's
+raw logs were deleted by mistake; this run's CSV reproduces its CPU
+figures.
